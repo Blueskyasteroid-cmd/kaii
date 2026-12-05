@@ -1,0 +1,650 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100708">
+<title>怪異接触管理端末</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#100708;
+color:#e0cccc;
+font-family:"Hiragino Mincho ProN",serif;
+line-height:1.8;
+}
+main{max-width:650px;margin:auto;padding:16px}
+header{text-align:center;padding:24px 0}
+h1{font-size:24px;letter-spacing:3px;font-weight:normal}
+h2{font-size:20px;font-weight:normal}
+small{color:#b68e8e}
+.symbol{
+font-size:48px;
+color:#b52e3d;
+text-shadow:0 0 25px #a00000;
+}
+.panel{
+border:1px solid #633035;
+background:linear-gradient(145deg,#211013,#15090b);
+padding:16px;
+margin:12px 0;
+border-radius:5px;
+}
+button,select{
+font:inherit;
+color:#e2cccc;
+background:#301216;
+border:1px solid #884049;
+padding:12px;
+border-radius:4px;
+width:100%;
+margin:5px 0;
+}
+button:active{background:#63232c}
+button:disabled{opacity:.4}
+nav{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:5px;
+}
+nav button{font-size:12px;padding:10px 2px}
+.stats{
+display:flex;
+justify-content:space-between;
+font-size:12px;
+color:#c4a0a0;
+}
+.center{text-align:center}
+.monster{
+min-height:150px;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:70px;
+padding:10px;
+text-shadow:0 0 25px #8d2029;
+}
+.monster img{
+display:block;
+width:100%;
+height:300px;
+object-fit:contain;
+filter:drop-shadow(0 0 12px #60151c);
+animation:appear .8s ease;
+}
+.secret{
+font-size:42px;
+color:#c42e40;
+animation:pulse 4s infinite;
+}
+@keyframes appear{
+from{opacity:0;transform:scale(.96)}
+to{opacity:1;transform:scale(1)}
+}
+@keyframes pulse{
+0%,100%{opacity:1}
+50%{opacity:.45}
+}
+.N{color:#bbb}
+.R{color:#85bc92}
+.SR{color:#8baaff}
+.SSR{color:#c89aef}
+.UR{color:#ff6565}
+.SECRET{color:#e9c76e}
+.bar{
+height:7px;
+background:#432126;
+margin:8px 0;
+}
+.fill{
+height:100%;
+background:#a63844;
+}
+footer{
+text-align:center;
+font-size:11px;
+color:#936e72;
+margin:35px 0;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>宗教法人旧人類慰霊機構</small>
+<div class="symbol">（⟁𓂀⟁）</div>
+<h1>怪異接触管理端末</h1>
+<small>蛇籠村管理区域</small>
+</header>
+
+<div id="stats" class="stats"></div>
+
+<nav>
+<button onclick="show('home')">ホーム</button>
+<button onclick="show('explore')">怪異探索</button>
+<button onclick="show('faith')">信仰対象</button>
+<button onclick="show('book')">怪異図鑑</button>
+<button onclick="show('shop')">供物倉庫</button>
+<button onclick="show('logs')">接触記録</button>
+</nav>
+
+<div id="screen"></div>
+
+<footer>
+（⟁𓂀⟁）<br>
+宗教法人旧人類慰霊機構<br>
+怪異管理部門 Ver.3.0<br><br>
+本作品は架空の怪異を扱うゲームです。<br>
+供物・儀式はゲーム内のものです。
+</footer>
+</main>
+
+<script>
+const raw=[
+["N","鈴鼠","神楽鈴を尾に持つ小さな鼠。","米粒","線香","🐁","好奇心旺盛","ちりん。今日も来たの？","小さな音を聞き逃してはならない。"],
+["N","墨兎","墨汁のような真っ黒な身体を持つ兎。","黒胡麻","清水","🐇","臆病","ここにいても、いい？","黒い余白にも意味はある。"],
+["N","逆足猫","足の関節が逆向きで、二本の尾を持つ黒猫。","煮干し","蝋燭","🐈‍⬛","気まぐれ","別に待ってなどいない。","帰り道は一つとは限らない。"],
+["N","灯蛾","翅に蝋燭の炎を宿す蛾。","蝋燭","清水","🦋","温厚","あなたの灯りは温かい。","暗闇の中にも灯火はある。"],
+["N","骨金魚","骨格だけで泳ぐ金魚。","水草","線香","🐟","寂しがり屋","もう少し、ここにいて。","失われた形にも記憶は宿る。"],
+["N","煙狐","煙によって形作られた狐。","線香","清水","🦊","悪戯好き","ふふ、また騙されましたね。","見えるものだけを信じるな。"],
+["R","角目様","黒髪のおかっぱに赤い着物。両目から真紅の角が伸びる女性。","手鏡","墨","👁️","上品で物静か","鏡の向こうでお待ちしておりました。","美しさとは、見る者の祈りです。"],
+["R","白縫様","顔を白い糸で覆い隠した女性。","白絹","赤い花","🧵","献身的","ほつれた心を縫い直しましょう。","解けることを恐れてはならない。"],
+["R","百眼鹿","枝分かれした角に無数の眼球を持つ鹿。","榊","手鏡","🦌","慎重","あなたの歩みを見ていました。","目を閉じて初めて見えるものがある。"],
+["R","繭姫","巨大な白い繭に包まれた姫君。","絹","蝋燭","🦋","内向的","まだ、外には出たくありません。","変わるためには眠りも必要です。"],
+["R","夜喰蝶","周囲の光を吸収する漆黒の蝶。","黒薔薇","蝋燭","🦋","冷淡","あなたの夜は美しい。","闇を拒む必要はない。"],
+["SR","赤縄様","脱皮と忘却を司る真紅の巨大な蛇。","赤い花","古い手紙","🐍","慈悲深い","古い記憶を、ここに置いてゆきなさい。","忘却は必ずしも喪失ではない。"],
+["SR","千手繭","巨大な繭から無数の白い腕が伸びる怪異。","絹織物","線香","🕸️","世話好き","何も持たずとも、ここへおいで。","すべてを抱える必要はない。"],
+["SR","無貌観音","顔を持たない神秘的な観音像。","白蓮","手鏡","🪷","慈愛","あなたの祈りを受理しました。","慈悲に形は必要ありません。"],
+["SR","薄明姫","夜明けの数分間だけ現れる儚げな美女。","朝露","黒薔薇","🌅","儚げ","明日もお会いできますか。","終わりと始まりは隣り合っている。"],
+["SSR","禍津鳥","全身を真紅の羽毛に覆われた巨大な鳳凰。","赤い香木","清水","🐦‍🔥","誇り高い","汝の奉納を認めよう。","灰の中にも未来は眠る。"],
+["SSR","黒陽妃","黒い太陽を背負う古代エジプト風の女神。","黄金の砂","銀箔","☀️","尊大","我が御前へよくぞ参った。","光は常に善であるとは限らぬ。"],
+["UR","夕焼鴉","赤黒い身体と黒髪、四本の腕、血管状に枝分かれした真紅の角を持つ。","深紅の雫","白蓮","🌇","不可解","夕暮れの記録を受理しました。","空の色が変わる時、境界も変わる。"],
+["UR","終葬母","滅びた文明の記憶を抱く巨大な母神。","慰霊花","古時計","🥀","静謐","忘れられた者たちにも、安息を。","終焉は記憶の始まりである。"],
+["SECRET","あってはならないもの","分類不能。存在証明に失敗しました。","存在しない供物","手鏡","（⟁𓂀⟁）","不明","（⟁𓂀⟁）","この記録は存在しません。"]
+];
+
+const monsters=raw.map((a,id)=>({
+id:id,
+r:a[0],
+name:a[1],
+desc:a[2],
+food:a[3],
+bad:a[4],
+icon:a[5],
+personality:a[6],
+voice:a[7],
+oracle:a[8]
+}));
+
+const rates=[
+["N",40],
+["R",30],
+["SR",20],
+["SSR",8],
+["UR",1.8],
+["SECRET",0.2]
+];
+
+const key="kaiiGame20V2";
+
+function today(){
+return new Date().toLocaleDateString("sv-SE");
+}
+
+function fresh(){
+return {
+day:"",
+count:0,
+coins:100,
+owned:{},
+seen:{},
+items:{},
+logs:[],
+favorite:null,
+encounter:null
+};
+}
+
+let d;
+try{
+d=JSON.parse(localStorage.getItem(key))||fresh();
+}catch(e){
+d=fresh();
+}
+
+let page="home";
+
+function save(){
+try{
+localStorage.setItem(key,JSON.stringify(d));
+}catch(e){
+alert("記録の保存に失敗しました。");
+}
+}
+
+function log(t){
+d.logs.unshift(today()+"｜"+t);
+d.logs=d.logs.slice(0,200);
+}
+
+function daily(){
+if(d.day!==today()){
+d.day=today();
+d.count=0;
+d.coins+=100;
+log("日次支給：100慰霊貨");
+save();
+}
+}
+
+function lv(id){
+return Math.min(100,1+Math.floor(d.owned[id].xp/100));
+}
+
+function rank(n){
+if(n>=100)return "完全同化";
+if(n>=50)return "同化";
+if(n>=30)return "契約";
+if(n>=20)return "共鳴";
+if(n>=10)return "親愛";
+if(n>=5)return "接触";
+return "認識";
+}
+
+function show(p){
+page=p;
+render();
+window.scrollTo(0,0);
+}
+
+function picture(m){
+if(m.id===19){
+return `<div class="monster secret">（⟁𓂀⟁）</div>`;
+}
+const file=String(m.id+1).padStart(3,"0")+".png";
+return `<div class="monster">
+<img src="./${file}"
+alt="${m.name}"
+onerror="this.parentElement.textContent='${m.icon}'">
+</div>`;
+}
+
+function heading(m){
+return `<span class="${m.r}">${m.r}</span>
+<h2>${m.name}</h2>`;
+}
+
+function voice(m){
+const n=lv(m.id);
+if(m.id===19)return "（⟁𓂀⟁）";
+if(n>=100)return m.voice+"　永遠に。";
+if(n>=50)return m.voice+"　あなたの存在を記憶しました。";
+if(n>=10)return m.voice;
+if(n>=5)return "あなたの存在を認識しています。";
+return "怪異は静かにこちらを見ています。";
+}
+
+function render(){
+daily();
+
+document.getElementById("stats").innerHTML=
+`<span>慰霊貨：${d.coins}</span>
+<span>探索：${d.count}/10</span>
+<span>収集：${Object.keys(d.owned).length}/20</span>`;
+
+const el=document.getElementById("screen");
+let h="";
+
+if(page==="home"){
+h=`<div class="panel center">
+<h2>本日の管理記録</h2>
+<p>${today()}</p>
+<small>本日も御奉納をお願いいたします。</small>
+</div>`;
+
+if(d.favorite!==null&&d.owned[d.favorite]){
+const m=monsters[d.favorite];
+h+=`<div class="panel center">
+<small>お気に入りの信仰対象</small>
+${picture(m)}
+${heading(m)}
+<p>信仰度 Lv.${lv(m.id)}</p>
+<p>${voice(m)}</p>
+<button onclick="show('faith')">信仰対象に会う</button>
+</div>`;
+}else{
+h+=`<div class="panel center">
+<p>お気に入りの怪異は未登録です。</p>
+<button onclick="show('explore')">探索を開始する</button>
+</div>`;
+}
+
+h+=`<div class="panel">
+<h2>端末利用規定</h2>
+探索：一日10回<br>
+奉納：怪異ごとに一日一回<br>
+日次支給：100慰霊貨<br>
+最大信仰レベル：100<br><br>
+${rates.map(r=>`<span class="${r[0]}">${r[0]}：${r[1]}%</span><br>`).join("")}
+</div>`;
+}
+
+if(page==="explore"){
+h=`<div class="panel center">
+<h2>蛇籠村探索</h2>
+<p>管理区域への立入を許可します。</p>
+<button onclick="explore()" ${d.count>=10?"disabled":""}>
+怪異を探索する
+</button>
+<small>残り探索回数：${10-d.count}</small>
+</div>`;
+
+if(d.encounter!==null){
+const m=monsters[d.encounter];
+h+=`<div class="panel center">
+<small>異常存在を検知しました</small>
+${picture(m)}
+${heading(m)}
+<p>${m.desc}</p>
+<button onclick="register(${m.id})" ${d.owned[m.id]?"disabled":""}>
+${d.owned[m.id]?"登録済み":"信仰対象として登録"}
+</button>
+</div>`;
+}
+}
+
+if(page==="faith"){
+h="<h2>登録済み信仰対象</h2>";
+const ids=Object.keys(d.owned);
+
+if(!ids.length){
+h+="<div class='panel'>信仰対象が登録されていません。</div>";
+}
+
+ids.forEach(id=>{
+const m=monsters[id];
+const o=d.owned[id];
+const n=lv(id);
+
+h+=`<div class="panel">
+<div class="center">
+${picture(m)}
+${heading(m)}
+信仰度 Lv.${n}｜${rank(n)}
+</div>
+<div class="bar">
+<div class="fill" style="width:${n===100?100:o.xp%100}%"></div>
+</div>
+<small>奉納回数：${o.feeds}回</small>
+<p>${voice(m)}</p>
+
+<select id="food${id}">
+<option value="normal">一般供物（5慰霊貨）</option>
+<option value="favorite">${m.food}（15慰霊貨）</option>
+<option value="bad">${m.bad}（5慰霊貨）</option>
+<option value="stored">倉庫の好物（${d.items[m.food]||0}個）</option>
+</select>
+
+<button onclick="feed(${id})" ${o.last===today()?"disabled":""}>
+${o.last===today()?"本日の奉納は完了しました":"供物を奉納する"}
+</button>
+
+<button onclick="favorite(${id})">
+${d.favorite===Number(id)?"★ お気に入り登録済み":"☆ お気に入りに登録"}
+</button>
+
+<button onclick="oracle(${id})" ${n<5?"disabled":""}>
+${n<5?"神託：Lv.5で解放":"神託を受け取る"}
+</button>
+
+<button onclick="share(${id})">Xに共有する</button>
+</div>`;
+});
+}
+
+if(page==="book"){
+h=`<h2>怪異図鑑</h2>
+<div class="panel">
+観測済み：${Object.keys(d.seen).length}/20<br>
+登録済み：${Object.keys(d.owned).length}/20
+</div>`;
+
+monsters.forEach(m=>{
+const s=d.seen[m.id];
+
+h+=`<div class="panel">
+<small>管理番号 ${String(m.id+1).padStart(3,"0")}</small><br>
+<span class="${m.r}">${!s&&m.r==="SECRET"?"????":m.r}</span>
+<strong>${s?m.name:"未観測"}</strong>
+${s?`
+${picture(m)}
+<p>${m.desc}</p>
+性格：${m.personality}<br>
+好物：${m.food}<br>
+苦手：${m.bad}
+`:""}
+${d.owned[m.id]?"<p>登録済み</p>":s?`
+<button onclick="register(${m.id})">信仰対象として登録</button>
+`:""}
+</div>`;
+});
+}
+
+if(page==="shop"){
+h=`<h2>供物倉庫</h2>
+<div class="panel">所持慰霊貨：${d.coins}</div>`;
+
+const ids=Object.keys(d.owned);
+
+if(!ids.length){
+h+="<div class='panel'>怪異を登録すると専用供物が解放されます。</div>";
+}
+
+ids.forEach(id=>{
+const m=monsters[id];
+
+h+=`<div class="panel">
+${m.food}<br>
+<small>所持数：${d.items[m.food]||0}</small>
+<button onclick="buy(${id})">購入する（10慰霊貨）</button>
+</div>`;
+});
+}
+
+if(page==="logs"){
+h="<h2>接触記録</h2>"+
+d.logs.map(t=>`<div class="panel">${t}</div>`).join("");
+}
+
+el.innerHTML=h;
+}
+
+function explore(){
+daily();
+
+if(d.count>=10)return;
+
+let r=Math.random()*100;
+let rarity="SECRET";
+
+for(const a of rates){
+r-=a[1];
+if(r<0){
+rarity=a[0];
+break;
+}
+}
+
+const pool=monsters.filter(m=>m.r===rarity);
+const m=pool[Math.floor(Math.random()*pool.length)];
+
+d.count++;
+d.coins+=10;
+d.seen[m.id]=true;
+d.encounter=m.id;
+
+log(m.name+"との接触を確認");
+
+save();
+render();
+}
+
+function register(id){
+if(d.owned[id]||!d.seen[id])return;
+
+d.owned[id]={
+xp:0,
+last:"",
+feeds:0,
+oracleDay:""
+};
+
+if(d.favorite===null)d.favorite=id;
+
+log(monsters[id].name+"を信仰対象に登録");
+
+save();
+show("faith");
+}
+
+function favorite(id){
+if(!d.owned[id])return;
+
+d.favorite=id;
+save();
+render();
+}
+
+function buy(id){
+if(!d.owned[id])return;
+
+if(d.coins<10){
+alert("慰霊貨が不足しています。");
+return;
+}
+
+const f=monsters[id].food;
+d.coins-=10;
+d.items[f]=(d.items[f]||0)+1;
+
+save();
+render();
+}
+
+function feed(id){
+daily();
+
+const o=d.owned[id];
+const m=monsters[id];
+
+if(!o||o.last===today())return;
+
+const t=document.getElementById("food"+id).value;
+
+let cost=5;
+let xp=25;
+
+if(t==="favorite"){
+cost=15;
+xp=100;
+}
+
+if(t==="bad"){
+xp=0;
+}
+
+if(t==="stored"){
+if(!d.items[m.food]){
+alert("倉庫に供物がありません。");
+return;
+}
+cost=0;
+xp=100;
+}
+
+if(d.coins<cost){
+alert("慰霊貨が不足しています。");
+return;
+}
+
+const before=lv(id);
+
+if(t==="stored"){
+d.items[m.food]--;
+}
+
+d.coins-=cost;
+o.xp=Math.min(9900,o.xp+xp);
+o.last=today();
+o.feeds++;
+
+let msg=t==="bad"?
+"怪異は供物を拒みました。":m.voice;
+
+if(t!=="bad"&&Math.random()<0.1){
+d.coins+=30;
+msg+="\n特殊現象：30慰霊貨を発見しました。";
+log(m.name+"の特殊現象を確認");
+}
+
+const after=lv(id);
+
+[5,10,20,30,50,100].forEach(n=>{
+if(before<n&&after>=n){
+msg+="\n新たな信仰段階："+rank(n);
+log(m.name+"の信仰度がLv."+n+"に到達");
+}
+});
+
+log(m.name+"への奉納｜信仰経験値+"+xp);
+
+save();
+render();
+alert(msg);
+}
+
+function oracle(id){
+daily();
+
+const o=d.owned[id];
+
+if(!o||lv(id)<5)return;
+
+const m=monsters[id];
+
+if(o.oracleDay!==today()){
+o.oracleDay=today();
+log(m.name+"の神託："+m.oracle);
+save();
+}
+
+alert("【"+m.name+"の神託】\n\n"+m.oracle);
+}
+
+function share(id){
+const m=monsters[id];
+
+const t="【怪異接触記録】\n"+
+m.name+"｜"+m.r+
+"\n信仰度 Lv."+lv(id)+
+"\n#宗教法人旧人類慰霊機構";
+
+window.open(
+"https://twitter.com/intent/tweet?text="+
+encodeURIComponent(t)+
+"&url="+encodeURIComponent(location.href),
+"_blank"
+);
+}
+
+render();
+
+setInterval(()=>{
+if(d.day!==today())render();
+},1000);
+</script>
+</body>
+</html>
